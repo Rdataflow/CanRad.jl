@@ -8,13 +8,12 @@ using DelimitedFiles, DataStructures, LasIO, LazIO,
 
 using Conda, PyCall
 
-using GeoArrays
+using GeoArrays, NearestNeighbors
 
 import Random
 
 function __init__()
     @eval global pyinterp  = pyimport("scipy.interpolate")
-    @eval global scipyspat = pyimport("scipy.spatial")
 end
 
 include("constants.jl")
@@ -29,7 +28,6 @@ include("shi2rad.jl")
 
 export
     pyinterp,
-    scipyspat,
     CANRAD,
     SOLAR,
     RADIATION,
