@@ -8,7 +8,7 @@ using DelimitedFiles, DataStructures, LasIO, LazIO,
 
 using Conda, PyCall
 
-using GeoArrays, NearestNeighbors
+using GeoArrays
 
 import Random
 
@@ -72,7 +72,6 @@ export
     findelev,
     findelev!,
     findmincol,
-    findpairs,
     frbins,
     get_pkg_version,
     getimagecentre,
