@@ -203,19 +203,19 @@ function make_branches(ltc_x::Vector{Float64},ltc_y::Vector{Float64},ltc_z::Vect
 end
 
 function dist(pcd_x::Vector{Float64},pcd_y::Vector{Float64},xcoor::Float64,ycoor::Float64)
-    return hypot.(pcd_x.-xcoor,pcd_y.-ycoor)
+    return @. hypot(pcd_x-xcoor,pcd_y-ycoor)
 end
 
 function dist(dat_x::Float64,dat_y::Float64,xcoor::Float64,ycoor::Float64)
-    return hypot.(dat_x.-xcoor,dat_y.-ycoor)
+    return @. hypot(dat_x-xcoor,dat_y-ycoor)
 end
 
 function dist3d(dat_x::Vector{Float64},dat_y::Vector{Float64},dat_z::Vector{Float64},xcoor::Float64,ycoor::Float64,zcoor::Float64)
-    return hypot.(hypot.(dat_x.-xcoor,dat_y.-ycoor),dat_z.-zcoor)
+    return @. hypot(dat_x-xcoor,dat_y-ycoor,dat_z-zcoor)
 end
 
 function dist3d(dat_x::Float64,dat_y::Float64,dat_z::Float64,xcoor::Float64,ycoor::Float64,zcoor::Float64)
-    return hypot(hypot.(dat_x.-xcoor,dat_y.-ycoor),dat_z.-zcoor)
+    return @. hypot(dat_x-xcoor,dat_y-ycoor,dat_z-zcoor)
 end
 
 function getsurfdat(dsm_x::Vector{Float64},dsm_y::Vector{Float64},dsm_z::Vector{Float64},
