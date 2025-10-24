@@ -259,21 +259,19 @@ function getsurfdat_chm(dsm_x::Vector{Float64},dsm_y::Vector{Float64},dsm_z::Vec
 end
 
 function normalise!(pcd_x::Vector{Float64},pcd_y::Vector{Float64},pcd_z::Vector{Float64},
-                    xcoor::Float64,ycoor::Float64,ecoor::Float64,image_height=0.0::Float64)
-    pcd_x .-= xcoor
-    pcd_y .-= ycoor
-    pcd_z .-= ecoor
-    pcd_z .-= image_height
+                    xcoor::Float64,ycoor::Float64,zcoor::Float64)
+    @. pcd_x -= xcoor
+    @. pcd_y -= ycoor
+    @. pcd_z -= zcoor
 
 end
 
 function cart2sph!(in_x::Vector{Float64},in_y::Vector{Float64},in_z::Vector{Float64},
     pcd_phi::Vector{Float64},pcd_tht::Vector{Float64})
     
-    pcd_phi    .= atan.(in_y,in_x) # az
-    pcd_tht    .= ((pi/2) .- (atan.(in_z,hypot.(in_x,in_y)))) * (180/pi) # elev/zenith
-    pcd_tht[pcd_tht.> 90] .= 90
-    in_z    .= hypot.(hypot.(in_x,in_y),in_z) # r
+    @. pcd_phi = atan(in_y,in_x) # az
+    @. pcd_tht = atand(hypot(in_x,in_y)/max(in_z,0.0)) # elev/zenith
+    @. in_z    = hypot(in_x,in_y,in_z) # r
 
 end
 
@@ -282,7 +280,7 @@ function pcd2pol2cart!(pcd_x::Vector{Float64},pcd_y::Vector{Float64},pcd_z::Vect
     image_height::Float64,cellsize=0.0::Float64)     
 
     # for chm points
-    normalise!(pcd_x,pcd_y,pcd_z,xcoor,ycoor,ecoor,image_height)
+    normalise!(pcd_x,pcd_y,pcd_z,xcoor,ycoor,ecoor+image_height)
 
     pcd_phi = copy(pcd_x)
     pcd_tht = copy(pcd_y)  
@@ -299,7 +297,7 @@ function pcd2pol2cart!(pcd_x::Vector{Float64},pcd_y::Vector{Float64},pcd_z::Vect
     xcoor::Float64,ycoor::Float64,ecoor::Float64,dat_type::String,image_height::Float64)     
 
     # for lidar points
-    normalise!(pcd_x,pcd_y,pcd_z,xcoor,ycoor,ecoor,image_height)
+    normalise!(pcd_x,pcd_y,pcd_z,xcoor,ycoor,ecoor+image_height)
 
     pcd_phi = Vector{Float64}(undef,size(pcd_x,1))
     pcd_tht = Vector{Float64}(undef,size(pcd_x,1))  
@@ -320,7 +318,7 @@ function pcd2pol2cart!(ter2rad::TER2RAD,pcd_x::Vector{Float64},pcd_y::Vector{Flo
     image_height::Float64,slp=0.0::Float64)     
 
     # for terrain points
-    normalise!(pcd_x,pcd_y,pcd_z,xcoor,ycoor,ecoor,image_height)
+    normalise!(pcd_x,pcd_y,pcd_z,xcoor,ycoor,ecoor+image_height)
 
     pcd_phi = Vector{Float64}(undef,size(pcd_x,1))
     pcd_tht = Vector{Float64}(undef,size(pcd_x,1))  
@@ -525,14 +523,12 @@ function calc_horizon_lines(ter2rad::TER2RAD,pcd_phi::Vector{Float64},pcd_tht::V
 end
 
 function normalise_chmdat!(pcd_x::Vector{Float64},pcd_y::Vector{Float64},pcd_z::Vector{Float64},pcd_b::Vector{Float64},
-    xcoor::Float64,ycoor::Float64,ecoor::Float64,image_height=0.0::Float64)
+    xcoor::Float64,ycoor::Float64,zcoor::Float64)
     
-    pcd_x .-= xcoor
-    pcd_y .-= ycoor
-    pcd_z .-= ecoor
-    pcd_z .-= image_height
-    pcd_b .-= ecoor
-    pcd_b .-= image_height
+    @. pcd_x -= xcoor
+    @. pcd_y -= ycoor
+    @. pcd_z -= zcoor
+    @. pcd_b -= zcoor
 
 end
 
@@ -541,7 +537,7 @@ function calcCHM_Ptrans!(chm2rad::CHM2RAD,pcd_x::Vector{Float64},pcd_y::Vector{F
     xcoor::Float64,ycoor::Float64,ecoor::Float64,
     image_height::Float64,cellsize::Float64,rbins::Vector{Float64},cbh_flag::Bool)
 
-    normalise_chmdat!(pcd_x,pcd_y,pcd_z,pcd_b,xcoor,ycoor,ecoor,image_height)
+    normalise_chmdat!(pcd_x,pcd_y,pcd_z,pcd_b,xcoor,ycoor,ecoor+image_height)
 
     chm_phi = Vector{Float64}(undef,size(pcd_x,1))
     chm_tht = Vector{Float64}(undef,size(pcd_x,1))
