@@ -266,6 +266,12 @@ function normalise!(pcd_x::Vector{Float64},pcd_y::Vector{Float64},pcd_z::Vector{
 
 end
 
+function normalise(pcd_x::Vector{Float64},pcd_y::Vector{Float64},pcd_z::Vector{Float64},
+                    xcoor::Float64,ycoor::Float64,zcoor::Float64)
+    return @. pcd_x-xcoor,pcd_y-ycoor,pcd_z-zcoor
+
+end
+
 function cart2sph!(in_x::Vector{Float64},in_y::Vector{Float64},in_z::Vector{Float64},
     pcd_phi::Vector{Float64},pcd_tht::Vector{Float64})
     

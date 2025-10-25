@@ -133,8 +133,14 @@ function ter2rad!(pts::Matrix{Float64},dat_in::Dict{String, String},par_in::Dict
         # get the high-res local terrain
         if !isempty(dtm_x) && terrain_highres
 
-            pt_dtm_x, pt_dtm_y, pt_dtm_z = getsurfdat(copy(dtm_x),copy(dtm_y),copy(dtm_z),pts_x[crx],pts_y[crx],pts_e[crx],highres_peri);
-            pt_dtm_x, pt_dtm_y = pcd2pol2cart!(ter2rad,pt_dtm_x, pt_dtm_y, pt_dtm_z,pts_x[crx],pts_y[crx],pts_e[crx],"terrain",rbins_dtm,image_height)
+#            pt_dtm_x, pt_dtm_y, pt_dtm_z = getsurfdat(copy(dtm_x),copy(dtm_y),copy(dtm_z),pts_x[crx],pts_y[crx],pts_e[crx],highres_peri);
+#            pt_dtm_x, pt_dtm_y = pcd2pol2cart!(ter2rad,pt_dtm_x, pt_dtm_y, pt_dtm_z,pts_x[crx],pts_y[crx],pts_e[crx],"terrain",rbins_dtm,image_height)
+            pt_dtm_x, pt_dtm_y, pt_dtm_z = normalise(dtm_x,dtm_y,dtm_z,pts_x[crx],pts_y[crx],pts_e[crx]+image_height);
+            in_scope = @. hypot(pt_dtm_x, pt_dtm_y, pt_dtm_z) < highres_peri
+            deleteat!(pt_dtm_x, .!in_scope)
+            deleteat!(pt_dtm_y, .!in_scope)
+            deleteat!(pt_dtm_z, .!in_scope)
+            pt_dtm_x, pt_dtm_y = pcd2pol2cart!(ter2rad,pt_dtm_x, pt_dtm_y, pt_dtm_z,       0.0,       0.0,       0.0,"terrain",rbins_dtm,         0.0)
 
             if save_horizon 
                 dtm_mintht = copy(ter2rad.mintht[ter2rad.dx1:ter2rad.dx2-1])
@@ -145,8 +151,14 @@ function ter2rad!(pts::Matrix{Float64},dat_in::Dict{String, String},par_in::Dict
         # get the low-res regional terrain
         if terrain_lowres
 
-            pt_dem_x, pt_dem_y, pt_dem_z = getsurfdat(copy(dem_x),copy(dem_y),copy(dem_z),pts_x[crx],pts_y[crx],pts_e_dem[crx],lowres_peri);
-            pt_dem_x, pt_dem_y = pcd2pol2cart!(ter2rad,pt_dem_x, pt_dem_y, pt_dem_z,pts_x[crx],pts_y[crx],pts_e_dem[crx],"terrain",rbins_dem,image_height);
+#            pt_dem_x, pt_dem_y, pt_dem_z = getsurfdat(copy(dem_x),copy(dem_y),copy(dem_z),pts_x[crx],pts_y[crx],pts_e_dem[crx],lowres_peri);
+#            pt_dem_x, pt_dem_y = pcd2pol2cart!(ter2rad,pt_dem_x, pt_dem_y, pt_dem_z,pts_x[crx],pts_y[crx],pts_e_dem[crx],"terrain",rbins_dem,image_height);
+            pt_dem_x, pt_dem_y, pt_dem_z = normalise(dem_x,dem_y,dem_z,pts_x[crx],pts_y[crx],pts_e_dem[crx]+image_height);
+            in_scope = @. hypot(pt_dem_x, pt_dem_y, pt_dem_z) < lowres_peri
+            deleteat!(pt_dem_x, .!in_scope)
+            deleteat!(pt_dem_y, .!in_scope)
+            deleteat!(pt_dem_z, .!in_scope)
+            pt_dem_x, pt_dem_y = pcd2pol2cart!(ter2rad,pt_dem_x, pt_dem_y, pt_dem_z,       0.0,       0.0,       0.0,"terrain",rbins_dem,         0.0)
 
             if save_horizon
                 if !isempty(dtm_x) && terrain_highres
