@@ -405,14 +405,14 @@ function fillmat!(canrad::CANRAD,datcrt::Matrix{Float64},knum::Number,mat2ev::Ma
     se25 = strel_diamond((7, 7); r=3)
     # or
     #se29 = copy(strel_diamond((7, 7); r=3));se29[-2,-2]=1;se29[-2,2]=1;se29[2,2]=1;se29[2,-2]=1;sum(se29);se29
+    se29 = centered(BitMatrix([ 0 0 0 1 0 0 0; 0 1 1 1 1 1 0; 0 1 1 1 1 1 0; 1 1 1 1 1 1 1; 0 1 1 1 1 1 0; 0 1 1 1 1 1 0; 0 0 0 1 0 0 0]))
     se37 = strel_diamond((7,7), r=4)
 
-    se = knum < 12 ? se9 : ( knum < 20 ? se13 : ( knum < 25 ? se21 : ( knum < 30 ? se25 : se37 ) ) )
+    se = knum < 12 ? se9 : ( knum < 20 ? se13 : ( knum < 25 ? se21 : ( knum < 30 ? se25 : se29 ) ) )
     #se = knum < 20 ? se13 : ( knum < 25 ? se21 : ( knum < 30 ? se25 : se37 ) )
 
     # grow each pixel by a strel pattern
-    erode!(mat2ev_overlay, mat2ev_overlay, se)
-    mat2ev .*= mat2ev_overlay
+    mat2ev .*= erode(mat2ev_overlay, se)
 
 end
 
