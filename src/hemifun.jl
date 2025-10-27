@@ -378,9 +378,8 @@ function fillmat!(canrad::CANRAD,datcrt::Matrix{Float64},knum::Number,mat2ev::Ma
 
     @unpack diameter = canrad
 
-    # convert cartesian x/y to linear pixel index
-    i = Int.(round.((datcrt .+ 90) .* ((diameter - 1) / 180))) * [diameter, 1]
-    #i = Int.(round.((datcrt .+ 90) .* ((diameter - 1) / 180))) * [diameter, 1] .+ 1
+    # convert cartesian x/y [-90..90] to linear pixel index [1..diameter^2]
+    i = Int.(round.((datcrt .+ 90) .* ((diameter - 1) / 180))) * [diameter, 1] .+ 1
 
     # TODO: ensure assert wont fail at the calling side
 #    @info minimum(i), maximum(i), size(i), length(i)
