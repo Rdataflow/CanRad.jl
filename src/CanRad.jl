@@ -1,8 +1,8 @@
 module CanRad
 
-using Chain, DataFrames, DataStructures, Dates, 
+using Adapt, Chain, DataFrames, DataStructures, Dates, 
     DelimitedFiles, Distributions, Format, Images,
-    Impute, Interpolations, MarketTechnicals, NCDatasets,
+    Impute, Interpolations, KernelAbstractions, MarketTechnicals, NCDatasets,
     Parameters, Pkg, PointClouds, Proj, SpatialFileIO, Statistics
 
 using Conda, PyCall
@@ -17,6 +17,7 @@ include("fileio.jl")
 include("initialise.jl")
 include("hemifun.jl")
 include("solar.jl")
+include("svf_direct.jl")
 include("chm2rad.jl")
 include("las2rad.jl")
 include("ter2rad.jl")
@@ -48,6 +49,8 @@ export
     calculate_trunks,
     calculateSWR,
     calc_svf,
+    calc_svf_direct,
+    CanopyLayer,
     cart2sph!,
     change_res,
     check_conflicts,
@@ -102,7 +105,9 @@ export
     prepsurfdat!,
     prepterdat!,
     prepterdat,
+    RegularGrid,
     SETTINGS,
+    TerrainLayer,
     terrain_defaults!,
     trunkpoints,
     update_deprecated_settings!,

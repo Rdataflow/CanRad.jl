@@ -2,6 +2,8 @@ using DelimitedFiles, NCDatasets, CanRad, Test
 
 println("Packages compiled")
 
+include("test_svf_direct.jl")
+
 cwd = pwd()
 
 cd(dirname(pathof(CanRad)))
