@@ -241,8 +241,13 @@ end
     # meteorological 
     swrf::String = ""
 
+    # buildings
+    bhmf::String = ""
+
     # special implementation
     ftdf::String = ""
+    mrdf::String = ""
+    fcdf::String = ""
 
 
 end
