@@ -107,6 +107,19 @@ hemi(svf, layer, point) = svf[2, layer, point]
         @test svf_below(canopy; points=points, batch_size=3) == reference
     end
 
+    @testset "settings" begin
+        settings(; kw...) = SETTINGS(; time_zone=1, epsg_code=2056, svf_method="direct", kw...)
+        @test_nowarn check_conflicts(settings(), FILEPATHS(), "c2r")
+        @test_throws ErrorException check_conflicts(settings(calc_trans=true), FILEPATHS(), "c2r")
+        @test_throws ErrorException check_conflicts(settings(save_images=true), FILEPATHS(), "c2r")
+        @test_throws ErrorException check_conflicts(settings(buildings=true), FILEPATHS(), "t2r")
+        @test_throws ErrorException check_conflicts(settings(), FILEPATHS(), "l2r")
+        @test_throws ErrorException check_conflicts(settings(svf_method="unknown"), FILEPATHS(), "c2r")
+        @test_throws ErrorException CanRad.svf_options(settings(svf_backend="gpu"))
+        # RunCanRad passes these files
+        @test FILEPATHS(; mrdf="mix_rate.tif", fcdf="forest_class.tif").mrdf == "mix_rate.tif"
+    end
+
     @testset "missing leaf area" begin
         x, y = [0.0, 1.0, 2.0, 3.0], zeros(4)
         # nearest-neighbour search needs points that are not all on one line

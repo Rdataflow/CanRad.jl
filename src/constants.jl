@@ -287,6 +287,12 @@ end
     t2::String     = "22.06.2020 23:00:00"
     tstep::Integer = 60
 
+    # SVF method: "image" counts pixels in a synthetic hemispheric image,
+    #   "direct" calculates the expected value without an image (SVF only, much faster)
+    svf_method::String  = "image"
+    svf_backend::Any    = "cpu" # "cpu" or a KernelAbstractions backend, e.g. ROCBackend()
+    svf_batch_size::Int = 0     # points per batch, 0 = choose automatically
+
     # Location settings
     time_zone::Int64 = -99
     epsg_code::Int64 = -99

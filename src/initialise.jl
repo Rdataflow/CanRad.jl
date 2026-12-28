@@ -132,6 +132,21 @@ function check_conflicts(st::SETTINGS,fp::FILEPATHS,model::String="none")
         ((st.special_implementation == "oshd") && (st.hlm_precalc)) && @error("special_implementation oshd and hlm_precalc is deprecated. Use \"swissrad\" methods instead.")
     end
 
+    if !(st.svf_method in ("image","direct"))
+        error("svf_method must be \"image\" or \"direct\"")
+    end
+
+    # the direct method has no image, so nothing that depends on one can be calculated
+    if st.svf_method == "direct"
+        model in ("c2r","t2r") || error("svf_method = \"direct\" is only available in C2R and T2R")
+        (st.calc_trans || st.calc_swr > 0) &&
+                error("svf_method = \"direct\" calculates SVF only. Set calc_trans = false and calc_swr = 0, or use svf_method = \"image\"")
+        (st.save_images || st.make_pngs || st.save_horizon) &&
+                error("svf_method = \"direct\" cannot save images or horizon lines. Set save_images, make_pngs and save_horizon to false")
+        (st.buildings || st.trunks || st.terrainmask_precalc || st.hlm_precalc) &&
+                error("svf_method = \"direct\" does not support buildings, trunks, terrainmask_precalc or hlm_precalc")
+    end
+
     # make_pngs only works if save_images is enabled
     (st.make_pngs && !st.save_images) &&
         @warn "\"make_pngs\" requested but \"save_images\" is not enabled"

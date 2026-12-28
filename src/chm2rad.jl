@@ -358,7 +358,7 @@ function chm2rad!(pts::Matrix{Float64},dat_in::Dict{String, String},par_in::Dict
     g_coorcrt .= ((g_coorcrt .- radius) ./ radius) .* 90
 
     # make g_coorcrt a KDtree for easy look up
-    kdtree = scipyspat.cKDTree(g_coorcrt)
+    (st.svf_method == "image") && (kdtree = scipyspat.cKDTree(g_coorcrt))
 
     @unpack ring_radius, ring_tht, surf_area_p, surf_area_h, relevant_pix = canrad
     for rix = 1:1:size(ring_radius,1)-1
@@ -412,6 +412,54 @@ function chm2rad!(pts::Matrix{Float64},dat_in::Dict{String, String},par_in::Dict
     st.save_images && (images = create_exmat(outdir,outstr,pts,canrad.mat2ev,st))
 
     st.save_horizon && (hlm = create_exhlm(outdir,outstr,pts,ter2rad))
+
+    ###############################################################################
+    # > Direct SVF: calculate all points at once, without images
+
+    if st.svf_method == "direct"
+
+        origin = (pts_x[1],pts_y[1])
+        near_terrain = st.terrain_highres ? near_terrain_layer(hrdtm_x,hrdtm_y,hrdtm_z,hrdtm_cellsize,st,origin) : nothing
+        far_terrain  = st.terrain_lowres ? far_terrain_layer(lrdtm_x,lrdtm_y,lrdtm_z,lrdtm_cellsize,st,origin) : nothing
+        eye_far      = st.terrain_lowres ? pts_e_lrdtm .+ pts_z : pts_e .+ pts_z
+
+        canopy_layer(base,lavd,(opaque_if_thick,paint_surface)) = CanopyLayer(rasterise(chm_x,chm_y,chm_z,chm_cellsize,origin),
+            rasterise(chm_x,chm_y,base,chm_cellsize,origin).values,
+            rasterise(chm_x,chm_y,lavd,chm_cellsize,origin).values,
+            Float32(st.forest_peri),Float32(rbins_chm[1]),opaque_if_thick,paint_surface)
+
+        # which point sets each canopy uses follows the fillmat! calls of the image method below
+        canopies = Pair{String,Any}[]
+        no_base = chm_e .- 1e4 # without a canopy base, canopy reaches down to the horizon
+        if st.forest_type == "evergreen"
+            push!(canopies,"evergreen" => canopy_layer(cbh_flag ? chm_base_egreen : no_base,chm_lavd_egreen,(true,true)))
+        else
+            if st.phenology in ("leafon","both")
+                needleleaf = st.special_implementation in ("swissrad","oshd") ? forest_flag == 2 : st.leaf_type == "needleleaf"
+                # The image method below also paints canopy surface points here, but they have no effect:
+                #   calcCHM_Ptrans! changes pt_chm_x, pt_chm_y and pt_chm_z before the surface points are
+                #   calculated from them, so all of them end up in one direction at the horizon.
+                #   Set paint_surface = needleleaf when that is fixed.
+                push!(canopies,"leafon" => canopy_layer(cbh_flag ? chm_base_leafon : no_base,chm_lavd_leafon,(needleleaf,false)))
+            end
+            if st.phenology in ("leafoff","both")
+                opaque = st.special_implementation == "oshd-alps"
+                push!(canopies,"leafoff" => canopy_layer(cbh_flag ? chm_base_leafoff : no_base,chm_lavd_leafoff,(opaque,false)))
+            end
+        end
+
+        svf = calc_svf_direct(point_matrix(pts_x,pts_y,pts_e .+ pts_z,eye_far,pts_e,origin),pts_m .== 1,
+            near_terrain,far_terrain,Tuple(last.(canopies));svf_options(st)...)
+        write_direct_svf!(dataset,svf,first.(canopies),st.calc_terrain)
+
+        close(dataset)
+        rm(joinpath(outdir,outtext))
+        writedlm(joinpath(outdir,"Processing 100% ... $(size(pts,1)) of $(size(pts,1)).txt"),NaN)
+        !st.batch && write_metadata(outdir,outstr,st,fp)
+
+        return nothing
+
+    end
 
     ###############################################################################
     # start detailed progress reporting

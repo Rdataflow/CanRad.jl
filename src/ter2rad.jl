@@ -77,7 +77,7 @@ function ter2rad!(pts::Matrix{Float64},dat_in::Dict{String, String},par_in::Dict
     g_coorcrt .= ((g_coorcrt .- radius) ./ radius) .* 90
 
     # make g_coorcrt a KDtree for easy look up
-    kdtree = scipyspat.cKDTree(g_coorcrt)
+    (st.svf_method == "image") && (kdtree = scipyspat.cKDTree(g_coorcrt))
 
     @unpack ring_radius, ring_tht, surf_area_p, surf_area_h, relevant_pix = canrad
     for rix = 1:1:size(ring_radius,1)-1
@@ -119,6 +119,31 @@ function ter2rad!(pts::Matrix{Float64},dat_in::Dict{String, String},par_in::Dict
     st.save_images && (images = create_exmat(outdir,outstr,pts,canrad.mat2ev,st))
 
     st.save_horizon && (hlm = create_exhlm(outdir,outstr,pts,ter2rad))
+
+    ###############################################################################
+    # > Direct SVF: calculate all points at once, without images
+
+    if st.svf_method == "direct"
+
+        origin = (pts_x[1],pts_y[1])
+        use_highres  = st.terrain_highres && !isempty(hrdtm_x)
+        near_terrain = use_highres ? near_terrain_layer(hrdtm_x,hrdtm_y,hrdtm_z,hrdtm_cellsize,st,origin) : nothing
+        far_terrain  = st.terrain_lowres ? far_terrain_layer(lrdtm_x,lrdtm_y,lrdtm_z,lrdtm_cellsize,st,origin) : nothing
+        eye_near     = pts_e .+ st.image_height
+        eye_far      = st.terrain_lowres ? pts_e_lrdtm .+ st.image_height : eye_near
+
+        svf = calc_svf_direct(point_matrix(pts_x,pts_y,eye_near,eye_far,pts_e,origin),fill(false,size(pts_x)),
+            near_terrain,far_terrain,();svf_options(st)...)
+        write_direct_svf!(dataset,svf,(),true)
+
+        close(dataset)
+        rm(joinpath(outdir,outtext))
+        writedlm(joinpath(outdir,"Processing 100% ... $(size(pts,1)) of $(size(pts,1)).txt"),NaN)
+        !st.batch && write_metadata(outdir,outstr,st,fp)
+
+        return nothing
+
+    end
 
     ###############################################################################
     # start detailed progress reporting

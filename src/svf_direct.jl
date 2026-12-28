@@ -747,3 +747,38 @@ end
 # About 1.2 MB of device memory per point with a 1 m canopy model and a 100 m radius
 default_batch_size(::KernelAbstractions.CPU) = 8 * Threads.nthreads()
 default_batch_size(::KernelAbstractions.Backend) = 512
+
+################################################################################
+# Connection to chm2rad! and ter2rad!
+
+# Search distances follow rbins_hrdtm and rbins_lrdtm of the image-based method
+near_terrain_layer(x, y, z, cellsize, st::SETTINGS, origin) =
+    TerrainLayer(rasterise(x, y, z, cellsize, origin), Float32(2cellsize), Float32(st.highres_peri), 0f0)
+
+function far_terrain_layer(x, y, z, cellsize, st::SETTINGS, origin)
+    start_distance = st.terrain_highres ? st.highres_peri - cellsize : 1
+    return TerrainLayer(rasterise(x, y, z, cellsize, origin), Float32(start_distance), Float32(st.lowres_peri), DISTANCE_GROWTH)
+end
+
+"Points in the layout that `calc_svf_direct` expects, with x and y relative to `origin`."
+point_matrix(x, y, eye_near, eye_far, ground, origin) = permutedims(hcat(x .- origin[1], y .- origin[2], eye_near, eye_far, ground))
+
+"Keyword arguments of `calc_svf_direct` from the user settings."
+function svf_options(st::SETTINGS)
+    backend = st.svf_backend == "cpu" ? KernelAbstractions.CPU() : st.svf_backend
+    backend isa KernelAbstractions.Backend ||
+        error("svf_backend must be \"cpu\" or a KernelAbstractions backend such as ROCBackend() or CUDABackend()")
+    return (backend=backend, batch_size=st.svf_batch_size > 0 ? st.svf_batch_size : default_batch_size(backend))
+end
+
+"Write the result of `calc_svf_direct` to the variables that the image-based method also uses."
+function write_direct_svf!(dataset, svf, canopy_names, save_terrain::Bool)
+    percent(kind, layer) = round.(Int8, 100 .* svf[kind, layer, :])
+    names = save_terrain ? ["terrain" => 1] : Pair{String,Int}[]
+    append!(names, [name => 1 + c for (c, name) in enumerate(canopy_names)])
+    for (name, layer) in names
+        dataset["svf_planar_$name"][:] = percent(1, layer)
+        dataset["svf_hemi_$name"][:]   = percent(2, layer)
+    end
+    return nothing
+end

@@ -1,4 +1,4 @@
-using DelimitedFiles, NCDatasets, CanRad, Test
+using DelimitedFiles, NCDatasets, CanRad, Statistics, Test
 
 println("Packages compiled")
 
@@ -12,7 +12,21 @@ datdir = pwd()
 
 ptsf  = "test_pts.txt"
 
+# separate from the other outputs, because S2R needs the images of C2R
+direct_dir = joinpath(datdir,"Output_tests_direct")
+
 bmk_dd = readdlm(joinpath(datdir,"real_HPs","info.txt"),header=true)[1][:,4]
+
+# switch a settings dictionary to SVF only, without images
+function use_direct_svf!(par_in)
+    par_in["svf_method"] = "direct"
+    par_in["calc_swr"] = 0
+    for name in ("calc_trans","save_images","make_pngs","save_horizon")
+        par_in[name] = false
+    end
+end
+
+read_svf(dir,name) = Dataset(ds -> ds[name][:].*0.01,joinpath(dir,"Output_testset.nc"))
 
 @testset "all_models" begin
 
@@ -39,6 +53,12 @@ bmk_dd = readdlm(joinpath(datdir,"real_HPs","info.txt"),header=true)[1][:,4]
 
             @test 14.2 < sum(tst_dd) < 14.3 # vf of images is 0.95
 
+            # the direct method gives the same SVF without images
+            dat_in, par_in = ter2rad_settings(datdir)
+            use_direct_svf!(par_in)
+            ter2rad!(pts,dat_in,par_in,direct_dir,"T2R direct test")
+            @test maximum(abs.(read_svf(direct_dir,"svf_planar_terrain") .- tst_dd)) <= 0.011 # both are rounded to 0.01
+
         elseif model == "C2R"
 
             dat_in, par_in = chm2rad_settings(datdir)
@@ -50,6 +70,13 @@ bmk_dd = readdlm(joinpath(datdir,"real_HPs","info.txt"),header=true)[1][:,4]
 
             # test rmse is <0.05
             @test sum(sqrt.((tst_dd .- bmk_dd).^2))/size(pts,1) < 0.05
+
+            # the direct method gives the same SVF without images
+            dat_in, par_in = chm2rad_settings(datdir)
+            use_direct_svf!(par_in)
+            chm2rad!(pts,dat_in,par_in,direct_dir,"C2R direct test")
+            @test maximum(abs.(read_svf(direct_dir,"svf_planar_evergreen") .- tst_dd)) <= 0.03
+            @test sqrt(mean((read_svf(direct_dir,"svf_planar_evergreen") .- tst_dd).^2)) < 0.01
 
         elseif model == "L2R"
 
@@ -88,7 +115,7 @@ end
 
 cd(cwd)
 
-for model in ["T2R","C2R","L2R","S2R"]
+for model in ["T2R","C2R","L2R","S2R","direct"]
     rm(joinpath(datdir,"Output_tests_"*model),force=true,recursive=true)
 end
 
