@@ -42,6 +42,27 @@ function findelev(inpcx::Vector{Float64},inpcy::Vector{Float64},inpcz::Vector{Fl
 
 end
 
+"""
+    fill_gaps(x, y, values)
+
+Replace missing values (NaN) by the nearest valid one. Cubic interpolation returns NaN outside the
+outermost cell centres of the input. Without this step, canopy with missing leaf area is painted
+as opaque.
+"""
+function fill_gaps(x,y,values)
+
+    gaps = isnan.(values)
+    any(gaps) || return values
+    all(gaps) && error("no valid leaf area data in the requested area")
+
+    filled = copy(values)
+    valid = .!gaps
+    filled[gaps] = pyinterp.griddata(hcat(x[valid],y[valid]),values[valid],(x[gaps],y[gaps]),method="nearest")
+
+    return filled
+
+end
+
 function getlimits!(limits,pts_x,pts_y,peri)
 
     limits[1] = (floor(minimum(pts_x)-peri))

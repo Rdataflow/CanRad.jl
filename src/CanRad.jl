@@ -66,6 +66,7 @@ export
     environments_flag,
     FILEIO,
     FILEPATHS,
+    fill_gaps,
     fillmat!,
     fillterrain,
     filterbyradius,

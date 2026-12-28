@@ -219,7 +219,7 @@ function chm2rad!(pts::Matrix{Float64},dat_in::Dict{String, String},par_in::Dict
                 end
             end
 
-            chm_lavd_leafoff = findelev(copy(mr_x),copy(mr_y),copy(lavd_val),chm_x,chm_y,10,"cubic")
+            chm_lavd_leafoff = fill_gaps(chm_x,chm_y,findelev(copy(mr_x),copy(mr_y),copy(lavd_val),chm_x,chm_y,10,"cubic"))
 
             cbh_leafoff = 0.0
 
@@ -236,7 +236,7 @@ function chm2rad!(pts::Matrix{Float64},dat_in::Dict{String, String},par_in::Dict
                 lavd_val[vx] = temp_LA[Int.(mr_val[vx])]
             end
 
-            chm_lavd_leafon = findelev(copy(mr_x),copy(mr_y),copy(lavd_val),chm_x,chm_y,10,"cubic")
+            chm_lavd_leafon = fill_gaps(chm_x,chm_y,findelev(copy(mr_x),copy(mr_y),copy(lavd_val),chm_x,chm_y,10,"cubic"))
 
             if forest_flag == 1 # broadleaf
                 # chm_lavd = fill(1.2,size(chm_x))
