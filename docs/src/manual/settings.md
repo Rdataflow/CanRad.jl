@@ -35,6 +35,32 @@ Configure topographic shading effects from local and regional terrain.
  
 <br> 
  
+## SVF Method [ C2R, T2R ]
+
+By default CanRad paints a synthetic hemispheric image for every point and counts its sky pixels. If only the sky-view factor (SVF) is needed, the direct method gives the same result without an image, and is much faster.
+
+| Setting | Type | Default | Models | Description |
+|---------|------|---------|--------|-------------|
+| `svf_method` | String | `"image"` | C2R, T2R | `"image"`: count pixels in a synthetic image. `"direct"`: calculate the expected SVF without an image. |
+| `svf_backend` | String or backend | `"cpu"` | C2R, T2R | Where the direct method runs: `"cpu"` (all Julia threads) or a [KernelAbstractions](https://github.com/JuliaGPU/KernelAbstractions.jl) backend object. |
+| `svf_batch_size` | Integer | `0` | C2R, T2R | Points calculated at once by the direct method. `0` chooses automatically. Reduce it if GPU memory runs out (about 1.4 MB per point with a 1 m canopy height model). |
+
+**Limits of the direct method:** set `calc_trans`, `save_images`, `make_pngs` and `save_horizon` to `false` and `calc_swr` to `0`. Buildings, trunks and pre-calculated terrain are not supported.
+
+**Differences from the image method:** the image method places canopy points at random, so its SVF changes by about 0.003 between runs. The direct method calculates the expected value and always gives the same result.
+
+**CPU:** start Julia with several threads, e.g. `julia -t auto`.
+
+**GPU:** load the package for your GPU and pass its backend:
+
+```julia
+using AMDGPU                             # or CUDA, oneAPI
+par_in["svf_method"]  = "direct"
+par_in["svf_backend"] = ROCBackend()     # or CUDABackend(), oneAPIBackend()
+```
+
+<br>
+
 ## Forest settings [ L2R, C2R ] 
  
 Configure how forest canopy is represented in the model. 
